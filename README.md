@@ -215,3 +215,44 @@ See [REPRODUCTION.md](REPRODUCTION.md) for the complete record of the reproducti
 This directory is intentionally small, clean, and focused on **understanding and reproducing the simplest path that actually delivered excellent results**.
 
 (If you came from the larger research tree: the hero model there was `models/atf-translator-v12a-tagfree-final` and the stable reference was `atf-translator-stable-final`.)
+
+
+## Current Best Model: Qwen3-4B-Base LoRA
+
+The current ATF-to-English model is a LoRA adapter on **Qwen/Qwen3-4B-Base** (a decoder-only model),
+published as [montycrypto/unread-atlas-cuneiform-atf-qwen3-4b-lora](https://huggingface.co/montycrypto/unread-atlas-cuneiform-atf-qwen3-4b-lora).
+It translates Sumerian and Akkadian transliterations in CDLI-ASCII ATF into English. The adapter is 264,308,896 bytes
+(264.3 MB) and is loaded on top of the base model with PEFT.
+
+| Slice | Qwen3-4B LoRA, beam4_snr3 | Qwen3-4B LoRA, greedy_nr0 | T5-large v5b |
+|---|---:|---:|---:|
+| val_site headline, full (n=1198) | 54.53 | 53.51 | 52.36 (beam4 nr3) |
+| val_site headline, filtered (n=924) | 51.97 | 50.87 | 49.47 (beam4 nr3) |
+| val_mix_dedup, full (n=1942) | 59.99 | 59.79 | 54.87 (beam4 nr3) |
+| test_site_final, full (n=2009) | 59.41 | 60.91 | - |
+| gate_965, full (n=965) | 37.98 | 36.99 | - |
+
+chrF. "filtered" drops rows whose source exactly matches a training source. Two decoding recipes are provided:
+`greedy_nr0` (fast default, 2.0-2.4x faster) and `beam4_snr3` (4 beams with a suffix-only no-repeat 3-gram constraint).
+
+```bash
+pip install "peft==0.22.0" "sacrebleu>=2.6"
+python qwen3_lora/infer_lora.py --text "lugal-e e2-gal mu-un-du3" --recipe greedy_nr0
+```
+
+- Reproduction guide (training, orders, evaluation): [docs/QWEN3_LORA.md](docs/QWEN3_LORA.md)
+- Training data recipe and sources: [docs/DATA_PREPARATION.md](docs/DATA_PREPARATION.md)
+- Findings from the experiments: [docs/DISCOVERIES.md](docs/DISCOVERIES.md)
+
+### Licenses
+
+- Code in this repository: MIT (see [LICENSE](LICENSE)).
+- Base model `Qwen/Qwen3-4B-Base`: Apache-2.0, distributed separately by Qwen.
+- Published LoRA adapter: CC BY-SA 4.0.
+- Training sources: ORACC (CC BY-SA 3.0 editions), CDLI (reuse with citation), CuneiformTranslators (MIT), ePSD2 (CC0 name glosses). Non-commercial material (including AkkLove, CC BY-NC-ND) and eBL are excluded from this training pool.
+
+## Collaboration
+
+Researchers, Assyriologists and machine-learning engineers who want to work on cuneiform translation, evaluate the
+model, or extend the approach to other scripts and languages are welcome to get in touch:
+**hayden@unreadatlas.com**.
